@@ -1,0 +1,9 @@
+DELETE FROM mart.loan_classification;
+DELETE FROM mart.validation_issue;
+DELETE FROM mart.report_file;
+DELETE FROM mart.report_run;
+DELETE FROM core.payment;
+DELETE FROM core.installment;
+DELETE FROM core.collateral;
+DELETE FROM core.loan;
+DELETE FROM core.debtor;
