@@ -1,0 +1,103 @@
+spring:
+  application:
+    name: coopac-regulatory-reports
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:coopac;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1}
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:}
+  mvc:
+    problemdetails:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+coopac:
+  entity-code: "00999"
+  report-code: "RCD1"
+  output-dir: ${COOPAC_OUTPUT_DIR:./out}
+
+  # Synthetic core-banking data loaded at startup when the source schema is empty (0 = off).
+  demo:
+    generate-loans: ${COOPAC_DEMO_LOANS:0}
+    as-of-period: ${COOPAC_DEMO_PERIOD:202406}
+    seed: 42
+
+  # Rule table: upper bound (inclusive) of days past due for each category.
+  # Anything above "dudoso" is PERDIDA. SBS-style defaults, adjust per regulation in force.
+  classification:
+    SMALL_BUSINESS:  { normal: 8,  cpp: 30, deficiente: 60,  dudoso: 120 }
+    MICROENTERPRISE: { normal: 8,  cpp: 30, deficiente: 60,  dudoso: 120 }
+    CONSUMER:        { normal: 8,  cpp: 30, deficiente: 60,  dudoso: 120 }
+    MORTGAGE:        { normal: 30, cpp: 60, deficiente: 120, dudoso: 365 }
+
+  provisions:
+    # Generic provision on NORMAL exposures, by credit type.
+    generic:
+      SMALL_BUSINESS: 0.0100
+      MICROENTERPRISE: 0.0100
+      CONSUMER: 0.0100
+      MORTGAGE: 0.0070
+    # Specific provisions; the portion covered by preferred collateral uses the lower rate.
+    without-collateral:
+      CPP: 0.0500
+      DEFICIENTE: 0.2500
+      DUDOSO: 0.6000
+      PERDIDA: 1.0000
+    with-preferred-collateral:
+      CPP: 0.0250
+      DEFICIENTE: 0.1250
+      DUDOSO: 0.3000
+      PERDIDA: 0.6000
+
+  # A loan counts as overdue (NPL numerator) once days past due exceed this threshold.
+  overdue-after-days:
+    SMALL_BUSINESS: 15
+    MICROENTERPRISE: 15
+    CONSUMER: 30
+    MORTGAGE: 30
+
+  # Credit debtors report: SBS-style fixed-width layout, fully configurable.
+  layout:
+    record-length: 200
+    line-separator: CRLF
+    credit-type-codes:
+      SMALL_BUSINESS: "09"
+      MICROENTERPRISE: "10"
+      CONSUMER: "12"
+      MORTGAGE: "13"
+    header:
+      - { name: recordType,   length: 1,  type: ALPHA }
+      - { name: entityCode,   length: 5,  type: NUMERIC }
+      - { name: reportCode,   length: 4,  type: ALPHA }
+      - { name: period,       length: 6,  type: NUMERIC }
+      - { name: cutoffDate,   length: 8,  type: DATE }
+      - { name: currency,     length: 3,  type: ALPHA }
+    detail:
+      - { name: recordType,      length: 1,  type: ALPHA }
+      - { name: sequence,        length: 9,  type: NUMERIC }
+      - { name: docType,         length: 1,  type: ALPHA }
+      - { name: docNumber,       length: 15, type: ALPHA }
+      - { name: debtorName,      length: 60, type: ALPHA }
+      - { name: loanNumber,      length: 20, type: ALPHA }
+      - { name: creditTypeCode,  length: 2,  type: ALPHA }
+      - { name: daysPastDue,     length: 5,  type: NUMERIC }
+      - { name: ownCategory,     length: 1,  type: NUMERIC }
+      - { name: alignedCategory, length: 1,  type: NUMERIC }
+      - { name: balance,         length: 15, type: AMOUNT }
+      - { name: coveredAmount,   length: 15, type: AMOUNT }
+      - { name: provision,       length: 15, type: AMOUNT }
+    trailer:
+      - { name: recordType,      length: 1,  type: ALPHA }
+      - { name: detailCount,     length: 9,  type: NUMERIC }
+      - { name: debtorCount,     length: 9,  type: NUMERIC }
+      - { name: totalBalance,    length: 18, type: AMOUNT }
+      - { name: totalCovered,    length: 18, type: AMOUNT }
+      - { name: totalProvision,  length: 18, type: AMOUNT }
