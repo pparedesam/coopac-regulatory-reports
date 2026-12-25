@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: coopac
+      POSTGRES_USER: coopac
+      POSTGRES_PASSWORD: coopac
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U coopac -d coopac"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_URL: jdbc:postgresql://postgres:5432/coopac
+      DB_USER: coopac
+      DB_PASSWORD: coopac
+      COOPAC_DEMO_LOANS: "5000"
+      COOPAC_DEMO_PERIOD: "202406"
+      COOPAC_OUTPUT_DIR: /app/out
+    volumes:
+      - reports:/app/out
+    ports:
+      - "8080:8080"
+
+volumes:
+  reports:
